@@ -1,6 +1,6 @@
 # Colab preparation
 
-Training has not been run for the new deep learning classifiers. The notebook is delivered with no cell outputs or execution counts, and `RUN_TRAINING = False`.
+Training ran on Colab on 16 Nov 2026 (commit 08996c7): 60 fits. The notebook now carries the summary table in the cell 10 output; see `results/neural/notebook_summary.md`.
 
 ## Open and use
 

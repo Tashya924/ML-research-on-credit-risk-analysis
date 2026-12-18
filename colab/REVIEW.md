@@ -12,7 +12,7 @@ Each augmented dataset retains its original training records and adds generated 
 
 The completed prediction stage contains logistic regression, histogram gradient boosting, random forest and extra trees. Its 120 model fits produce 240 scoring rows covering cutoff .5 and a validation-selected F1 cutoff. The existing verification record reports successful replay of all 120 classifiers, recomputation of all 240 scoring rows, 55 generator/density selection AP values and batch-to-epoch training-loss checks. The previous quality-check record reports 15 tests passing. Those historical experiment checks were read during this review.
 
-The saved metrics show that 0 of 20 augmentation/classical-classifier combinations improve mean AP over their matching original-data baseline. This result describes the completed classical comparison. Neural classifier performance is still pending.
+The saved metrics show that 0 of 20 augmentation/classical-classifier combinations improve mean AP over their matching original-data baseline. This result describes the completed classical comparison. The neural comparison ran on Colab on 16 Nov 2026 (commit 08996c7) with 60 fits. Mean AP is .5494 (MLP) and .5507 (Transformer) on real data. The best augmented result is .5484 (AGSS+diffusion-MLP, Transformer classifier). The original data are highest in both classifier columns. See `results/neural/notebook_summary.md`.
 
 ## Gap addressed by this preparation
 
@@ -48,7 +48,7 @@ The older verifier, evidence exporter and report builder expect the classical mo
 
 The no-fit validation command passed on all five splits and all six saved training tables per split. Python source and every notebook code cell were syntax-checked. Lint and formatting checks passed on the new Python files. The notebook JSON was checked for empty outputs, empty execution counts and a disabled training switch. The upload archive was built and checked for integrity.
 
-No neural model fitting, generator rerun, CUDA execution, Colab installation or Drive mounting was performed. The first future run must establish whether optimization, GPU execution and output generation work end to end. The delivered notebook keeps `RUN_TRAINING = False`.
+The checks above were made before the neural run. Neural training then ran on Colab on 16 Nov 2026 (commit 08996c7) and completed all 60 fits. Only the notebook summary table is stored in the repository, in the output of cell 10. Per-split metrics, standard deviations, paired differences, prediction arrays and weights stayed on Colab Drive and were not independently verified or re-scored here.
 
 ## Relevant files
 
