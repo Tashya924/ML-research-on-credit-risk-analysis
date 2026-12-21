@@ -1,0 +1,18 @@
+variant,d_AP_mean,d_AP_sd
+[main study] agss_diffusion_mlp,-0.0355,0.0465
+[main study] agss_diffusion_transformer,-0.0179,0.0091
+[main study] agss_interpolation,-0.0215,0.0166
+[main study] diffusion_mlp,-0.0229,0.0285
+[main study] diffusion_transformer,-0.0189,0.0079
+[main study] real,0.0001,0.0007
+all_rows_E100_balanced,-0.044,0.0112
+all_rows_E20_balanced,-0.0386,0.0106
+all_rows_E20_natural_100k,-0.0542,0.0423
+all_rows_E20_natural_10k,-0.0095,0.007
+all_rows_E20_natural_250k,-0.091,0.0659
+all_rows_E20_natural_50k,-0.0325,0.0198
+all_rows_E300_balanced,-0.0564,0.0138
+all_rows_E300_natural_100k,-0.0291,0.0167
+defaulters_only_E100_balanced,-0.0257,0.0096
+defaulters_only_E20_balanced,-0.0223,0.0085
+defaulters_only_E300_balanced,-0.0284,0.01

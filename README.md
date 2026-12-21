@@ -2,7 +2,16 @@
 
 Use the existing `UCI_Credit_Card.csv`, generate training datasets with different methods, train prediction models, and compare their performance.
 
-Read the [grounded report](docs/REPORT.md), [metric definitions](docs/METRICS.md), [worked evidence example](docs/EVIDENCE.md), and [full model comparison](docs/COMPARISON.md).
+Read the [full publication-ready technical report (PDF)](docs/Credit_Risk_Research_Publication_Report.pdf), [audit resolutions and known issues](docs/KNOWN_ISSUES.md), [grounded report](docs/REPORT.md), [metric definitions](docs/METRICS.md), [worked evidence example](docs/EVIDENCE.md), and [full model comparison](docs/COMPARISON.md).
+
+## December 2026 Forensic Audit & Corrected Benchmark
+
+Following a full audit of earlier notebooks, threshold plots, and synthetic-data runs, [colab/Fixed_Credit_Risk_Experiments.ipynb](colab/Fixed_Credit_Risk_Experiments.ipynb) ([colab/fixed_experiments.py](colab/fixed_experiments.py)) was executed on Google Colab across all five duplicate-safe splits (`seeds 101–505`), with all CSV outputs archived under `results/fixed_experiments/`:
+
+- **Leak-free threshold curves (`results/fixed_experiments/threshold_cv/`):** Replaces an earlier leaky SMOTE-before-CV curve (`F1 = 0.760–0.785`, `precision@0.95 = 1.000`) with honest 10-fold CV (`HistGB opt t = 0.29, F1 = 0.5465`) and in-fold SMOTE-NC (`opt t = 0.50, F1 = 0.5288`).
+- **Unified Table 2 protocol test (`results/fixed_experiments/paper_protocol_v2/`):** Confirms protocol `P0` (no oversampling, Stratified 5-fold CV, column 5 scored as balanced accuracy) achieves 5-column MAE `0.0078` tuned (`0.0275` library defaults) — `6.8–11.7x` closer to Xu et al. (2024) Table 2 than oversampling protocols `P1–P3`.
+- **Converged TabDDPM-MLP & fair CTGAN/TVAE benchmark (`results/fixed_experiments/generator_benchmark/`, `neural_fixed/`):** Fixes the 50-epoch boundary-clamping collapse in `diffusion_mlp` (`median KS 0.385 -> 0.025`, `C2ST AUC 1.000 -> 0.719`, 4-classifier AP `0.524 -> 0.5406`, `LogisticRegression` `+0.066` to `+0.107` AP recovery, neural MLP `0.5468` vs. real `0.5487`), fixes CTGAN rejection sampling (`AP 0.5144–0.5184` vs. `TVAE 0.5049`), and proves via prior-matched (`22.0%`) vs. unconditional size scaling that CTGAN's degradation with scale is driven by joint-distribution fidelity rather than class-prior shift.
+- **Self-contained publication report:** Rebuild [docs/Credit_Risk_Research_Publication_Report.pdf](docs/Credit_Risk_Research_Publication_Report.pdf) anytime via `python scripts/build_publication_report.py`.
 
 ## Methods
 

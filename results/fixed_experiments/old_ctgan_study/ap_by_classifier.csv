@@ -1,0 +1,19 @@
+variant,extra_trees,hist_gradient_boosting,logistic_regression,random_forest
+[main study] agss_diffusion_mlp,0.5332,0.5389,0.4303,0.5437
+[main study] agss_diffusion_transformer,0.5318,0.5272,0.5252,0.5323
+[main study] agss_interpolation,0.5336,0.5102,0.5361,0.5224
+[main study] diffusion_mlp,0.5374,0.5439,0.4692,0.5459
+[main study] diffusion_transformer,0.529,0.5276,0.5222,0.5336
+[main study] real,0.5453,0.5533,0.5389,0.5511
+all_rows_E100_balanced,0.5048,0.5043,0.4893,0.5138
+all_rows_E20_balanced,0.503,0.5128,0.4942,0.5237
+all_rows_E20_natural_100k,0.4998,0.5104,0.4325,0.5286
+all_rows_E20_natural_10k,0.5355,0.5467,0.5225,0.5453
+all_rows_E20_natural_250k,0.4756,0.4735,0.3607,0.5144
+all_rows_E20_natural_50k,0.5131,0.5268,0.482,0.536
+all_rows_E300_balanced,0.4816,0.4986,0.4787,0.5037
+all_rows_E300_natural_100k,0.5164,0.5186,0.505,0.5315
+defaulters_only_E100_balanced,0.5185,0.5211,0.5112,0.5346
+defaulters_only_E20_balanced,0.5232,0.5265,0.5131,0.536
+defaulters_only_E300_balanced,0.5231,0.5162,0.5072,0.5282
+real_only,0.5455,0.5533,0.5389,0.5505

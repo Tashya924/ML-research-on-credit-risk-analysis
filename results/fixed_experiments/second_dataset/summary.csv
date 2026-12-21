@@ -1,0 +1,21 @@
+variant,model,ap_mean,ap_std,roc_auc_mean,roc_auc_std,f1_mean,f1_std
+"LEAKY (oversample all, then split)",extra_trees,0.9456,0.012,0.9285,0.0166,0.8562,0.025
+"LEAKY (oversample all, then split)",hist_gradient_boosting,0.9027,0.015,0.9046,0.0125,0.8419,0.0182
+"LEAKY (oversample all, then split)",logistic_regression,0.7637,0.0309,0.79,0.0247,0.7397,0.0261
+"LEAKY (oversample all, then split)",random_forest,0.9475,0.0124,0.9331,0.017,0.8618,0.0171
+baseline,extra_trees,0.5917,0.0597,0.7732,0.0326,0.5193,0.0814
+baseline,hist_gradient_boosting,0.6094,0.0583,0.778,0.0327,0.5725,0.0441
+baseline,logistic_regression,0.6052,0.045,0.787,0.0225,0.5897,0.0194
+baseline,random_forest,0.6168,0.0671,0.7875,0.0251,0.5935,0.0224
+class_weight,extra_trees,0.6002,0.0569,0.7751,0.0245,0.5679,0.0659
+class_weight,hist_gradient_boosting,0.6127,0.0549,0.7762,0.0427,0.5804,0.0454
+class_weight,logistic_regression,0.5978,0.0525,0.785,0.0255,0.5933,0.0255
+class_weight,random_forest,0.62,0.0651,0.7912,0.0262,0.578,0.0391
+random_oversampling,extra_trees,0.6019,0.0611,0.7767,0.0234,0.5746,0.0298
+random_oversampling,hist_gradient_boosting,0.6055,0.0585,0.7811,0.0334,0.5801,0.0543
+random_oversampling,logistic_regression,0.5818,0.0397,0.7771,0.0216,0.5971,0.0197
+random_oversampling,random_forest,0.6116,0.0562,0.7881,0.0271,0.5917,0.0336
+smote_onehot,extra_trees,0.5996,0.06,0.7759,0.0309,0.5778,0.0418
+smote_onehot,hist_gradient_boosting,0.5972,0.0824,0.7741,0.0448,0.6048,0.0232
+smote_onehot,logistic_regression,0.5832,0.0505,0.7731,0.0273,0.5896,0.0263
+smote_onehot,random_forest,0.6026,0.0644,0.7811,0.0298,0.5764,0.051
