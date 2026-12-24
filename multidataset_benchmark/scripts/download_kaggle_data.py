@@ -79,15 +79,15 @@ def main():
         out_dir.mkdir(parents=True, exist_ok=True)
         print(f"\nDownloading {spec.title} ({spec.kaggle_slug}) into {out_dir}...", flush=True)
         if spec.kaggle_kind == "dataset":
-            cmd = ["kaggle", "datasets", "download", "-d", spec.kaggle_slug, "-p", str(out_dir)]
+            subprocess.run(["kaggle", "datasets", "download", "-d", spec.kaggle_slug, "-p", str(out_dir)], check=True)
         else:
-            cmd = ["kaggle", "competitions", "download", "-c", spec.kaggle_slug, "-p", str(out_dir)]
-            # For huge competitions, download only required training files to save disk & time
-            if k == "home_credit":
-                cmd += ["-f", "application_train.csv"]
-            elif k == "give_me_some_credit":
-                cmd += ["-f", "cs-training.csv"]
-        subprocess.run(cmd, check=True)
+            # Download only the required training files (avoids pulling ~33 GB unused AMEX test_data.csv!)
+            for fname in spec.raw_files:
+                print(f"  Fetching {fname}...", flush=True)
+                subprocess.run(
+                    ["kaggle", "competitions", "download", "-c", spec.kaggle_slug, "-f", fname, "-p", str(out_dir)],
+                    check=True,
+                )
         _unzip_all(out_dir)
         if not _has_dataset(args.data_dir, k):
             print(f"WARNING: Expected files {spec.raw_files} still not found in {out_dir}. Check extracted archive.")
