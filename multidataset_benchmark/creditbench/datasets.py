@@ -1,4 +1,6 @@
-"""Schema-exact loaders for all 4 Kaggle datasets (including streaming 16 GB AMEX ingestion)."""
+"""Schema-exact loaders for all 4 Kaggle datasets (including streaming AMEX Parquet/CSV ingestion)."""
+
+from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -6,6 +8,7 @@ from typing import Optional
 
 import numpy as np
 import pandas as pd
+import pyarrow.parquet as pq
 
 from .config import DATASET_SPECS, DatasetSpec
 
@@ -39,61 +42,69 @@ def _find_file(data_root: Path, dataset_key: str, filename: str) -> Optional[Pat
     return None
 
 
-def _aggregate_amex_streaming(data_path: Path, labels_path: Path, cache_path: Path) -> pd.DataFrame:
-    """Streams the 16.4 GB AMEX train_data.csv (5.53M rows) in chunks into a compact
-    customer-level snapshot (~458,913 unique customers, latest statement S_2 + statement_count),
-    using < 4 GB peak RAM on M5 Pro 64 GB, and caches to Parquet for instant reloads."""
+def _aggregate_amex_streaming(data_path: Path, labels_path: Optional[Path], cache_path: Path) -> pd.DataFrame:
+    """Streams AMEX monthly statement data (either 1.44 GB labeled_train.parquet with embedded
+    `target` or 16.4 GB raw train_data.csv + train_labels.csv, 5.53M rows) in 250k-row chunks into
+    a compact customer-level snapshot (458,913 unique customers, latest S_2 + statement_count),
+    using < 3 GB peak RAM on M5 Pro 64 GB, and caches to Parquet for instant reloads."""
     print(f"[amex] Streaming {data_path.name} into customer-level cache {cache_path}...", flush=True)
-    labels = pd.read_csv(labels_path)
-    label_map = dict(zip(labels["customer_ID"], labels["target"].astype(np.int8)))
+    label_map = None
+    if labels_path is not None and labels_path.exists():
+        labels = pd.read_csv(labels_path)
+        label_map = dict(zip(labels["customer_ID"], labels["target"].astype(np.int8)))
+
+    chunk_latest: dict[int, pd.DataFrame] = {}
+    chunk_counts: dict[str, int] = {}
+    chunk_size = 250_000
+    total_rows = 0
+
+    def _consume_chunk(i: int, chunk: pd.DataFrame):
+        nonlocal total_rows, chunk_latest
+        total_rows += len(chunk)
+        if "__index_level_0__" in chunk.columns:
+            chunk = chunk.drop(columns=["__index_level_0__"])
+        f64 = chunk.select_dtypes(include=["float64"]).columns
+        if len(f64):
+            chunk[f64] = chunk[f64].astype(np.float32)
+        cnt = chunk["customer_ID"].value_counts()
+        for cid, c in cnt.items():
+            chunk_counts[cid] = chunk_counts.get(cid, 0) + int(c)
+        if "S_2" in chunk.columns:
+            chunk = chunk.sort_values(["customer_ID", "S_2"])
+        chunk_latest[i] = chunk.groupby("customer_ID", sort=False).tail(1)
+        if len(chunk_latest) >= 8:
+            merged = pd.concat(chunk_latest.values(), ignore_index=True)
+            if "S_2" in merged.columns:
+                merged = merged.sort_values(["customer_ID", "S_2"])
+            merged = merged.groupby("customer_ID", sort=False).tail(1)
+            chunk_latest = {0: merged}
+        if (i + 1) % 4 == 0:
+            print(f"  [amex] processed {total_rows:,} rows ({len(chunk_counts):,} customers)...", flush=True)
 
     if data_path.suffix == ".parquet":
-        df = pd.read_parquet(data_path)
-        if "S_2" in df.columns:
-            df = df.sort_values(["customer_ID", "S_2"])
-        counts = df.groupby("customer_ID").size().rename("statement_count")
-        last_df = df.groupby("customer_ID", sort=False).tail(1).copy()
-        last_df["statement_count"] = last_df["customer_ID"].map(counts).astype(np.int16)
+        pf = pq.ParquetFile(data_path)
+        for i, batch in enumerate(pf.iter_batches(batch_size=chunk_size)):
+            _consume_chunk(i, batch.to_pandas())
     else:
-        # AMEX train_data.csv is grouped by customer_ID and ordered by S_2,
-        # but we track latest S_2 + total statement_count safely even across chunk boundaries.
-        chunk_latest = {}
-        chunk_counts = {}
-        chunk_size = 250_000
-        total_rows = 0
         for i, chunk in enumerate(pd.read_csv(data_path, chunksize=chunk_size, low_memory=False)):
-            total_rows += len(chunk)
-            # Downcast float64 -> float32 immediately to keep RAM tiny
-            f64 = chunk.select_dtypes(include=["float64"]).columns
-            if len(f64):
-                chunk[f64] = chunk[f64].astype(np.float32)
-            cnt = chunk["customer_ID"].value_counts()
-            for cid, c in cnt.items():
-                chunk_counts[cid] = chunk_counts.get(cid, 0) + int(c)
-            if "S_2" in chunk.columns:
-                chunk = chunk.sort_values(["customer_ID", "S_2"])
-            tail = chunk.groupby("customer_ID", sort=False).tail(1)
-            # Keep tail frame per chunk and merge periodically to bound RAM
-            chunk_latest[i] = tail
-            if len(chunk_latest) >= 8:
-                merged = pd.concat(chunk_latest.values(), ignore_index=True)
-                if "S_2" in merged.columns:
-                    merged = merged.sort_values(["customer_ID", "S_2"])
-                merged = merged.groupby("customer_ID", sort=False).tail(1)
-                chunk_latest = {0: merged}
-            if (i + 1) % 4 == 0:
-                print(f"  [amex] processed {total_rows:,} rows ({len(chunk_counts):,} customers)...", flush=True)
-        last_df = pd.concat(chunk_latest.values(), ignore_index=True)
-        if "S_2" in last_df.columns:
-            last_df = last_df.sort_values(["customer_ID", "S_2"])
-        last_df = last_df.groupby("customer_ID", sort=False).tail(1).copy()
-        last_df["statement_count"] = last_df["customer_ID"].map(chunk_counts).astype(np.int16)
+            _consume_chunk(i, chunk)
 
-    last_df["target"] = last_df["customer_ID"].map(label_map)
+    last_df = pd.concat(chunk_latest.values(), ignore_index=True)
+    if "S_2" in last_df.columns:
+        last_df = last_df.sort_values(["customer_ID", "S_2"])
+    last_df = last_df.groupby("customer_ID", sort=False).tail(1).copy()
+    last_df["statement_count"] = last_df["customer_ID"].map(chunk_counts).astype(np.int16)
+
+    if label_map is not None:
+        last_df["target"] = last_df["customer_ID"].map(label_map)
+    elif "target" not in last_df.columns:
+        raise ValueError("AMEX source lacks 'target' column and no train_labels.csv was found.")
+
     last_df = last_df.dropna(subset=["target"]).copy()
     last_df["target"] = last_df["target"].astype(np.int8)
-    if "S_2" in last_df.columns:
-        last_df = last_df.drop(columns=["S_2"])
+    for drop_c in ("S_2", "__index_level_0__"):
+        if drop_c in last_df.columns:
+            last_df = last_df.drop(columns=[drop_c])
 
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = cache_path.with_suffix(".parquet.tmp")
@@ -119,15 +130,20 @@ def load_dataset(
             df = pd.read_parquet(cache_pq)
             src = str(cache_pq)
         else:
-            p_data = _find_file(data_root, dataset_key, spec.raw_files[0])
-            p_lbl = _find_file(data_root, dataset_key, spec.raw_files[1])
-            if p_data is None or p_lbl is None:
-                raise FileNotFoundError(
-                    f"Missing AMEX files in {data_root / dataset_key}. "
-                    f"Expected {spec.raw_files} (or cached amex_customers.parquet)."
-                )
-            df = _aggregate_amex_streaming(p_data, p_lbl, cache_pq)
-            src = str(cache_pq)
+            labeled_pq = _find_file(data_root, dataset_key, "labeled_train.parquet")
+            if labeled_pq is not None:
+                df = _aggregate_amex_streaming(labeled_pq, None, cache_pq)
+                src = str(cache_pq)
+            else:
+                p_data = _find_file(data_root, dataset_key, spec.raw_files[0])
+                p_lbl = _find_file(data_root, dataset_key, spec.raw_files[1])
+                if p_data is None or p_lbl is None:
+                    raise FileNotFoundError(
+                        f"Missing AMEX files in {data_root / dataset_key}. "
+                        f"Run `python3 scripts/download_kaggle_data.py` to fetch automatically (no login needed)."
+                    )
+                df = _aggregate_amex_streaming(p_data, p_lbl, cache_pq)
+                src = str(cache_pq)
     else:
         p = _find_file(data_root, dataset_key, spec.raw_files[0])
         if p is None:
@@ -138,8 +154,8 @@ def load_dataset(
         df = pd.read_parquet(p) if p.suffix == ".parquet" else pd.read_csv(p, low_memory=False)
         src = str(p)
 
-    # Drop explicit ID / date columns if present
-    drop_cols = [c for c in (*spec.id_cols, spec.date_col, "Unnamed: 0") if c and c in df.columns]
+    # Drop explicit ID / date / index artifact columns if present
+    drop_cols = [c for c in (*spec.id_cols, spec.date_col, "Unnamed: 0", "__index_level_0__") if c and c in df.columns]
     if drop_cols:
         df = df.drop(columns=drop_cols)
 

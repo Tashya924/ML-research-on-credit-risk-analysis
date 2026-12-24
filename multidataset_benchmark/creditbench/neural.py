@@ -1,5 +1,7 @@
 """PyTorch Tabular MLP & Feature-Token Transformer classifiers optimized for Apple Silicon MPS."""
 
+from __future__ import annotations
+
 import copy
 import time
 from typing import Any

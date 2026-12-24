@@ -1,5 +1,7 @@
 """Duplicate-safe 60/20/20 splits and strictly training-only preprocessing & generator schemas."""
 
+from __future__ import annotations
+
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer

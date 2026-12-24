@@ -12,6 +12,8 @@ Stages:
   8. report          - Generates 9 publication figures and compiles the self-contained PDF report
 """
 
+from __future__ import annotations
+
 import json
 import time
 import traceback

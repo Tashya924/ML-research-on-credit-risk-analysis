@@ -15,6 +15,8 @@ Usage:
   python3 run_all.py --datasets home_credit   # Run or resume a specific dataset
 """
 
+from __future__ import annotations
+
 import argparse
 import datetime
 import json
@@ -60,6 +62,7 @@ def _parse_args():
     ap.add_argument("--reports-dir", type=Path, default=ROOT / "reports", help="Directory for final 4 PDF reports")
     ap.add_argument("--device", choices=("auto", "mps", "cuda", "cpu"), default="auto", help="Preferred torch device")
     ap.add_argument("--max-retries", type=int, default=3, help="Automatic retry attempts per stage on error")
+    ap.add_argument("--no-auto-download", action="store_true", help="Disable automatic zero-login dataset downloading")
     ap.add_argument("--force", action="store_true", help="Re-run stages even if .done.json exists")
     # Internal single-stage worker flags (used for subprocess isolation)
     ap.add_argument("--_worker-dataset", default=None, help=argparse.SUPPRESS)
@@ -96,6 +99,13 @@ def _run_orchestrator(args):
     args.reports_dir.mkdir(parents=True, exist_ok=True)
     log_file = args.results_dir / "runner.log"
     status_file = args.results_dir / "run_status.json"
+
+    # Automatically fetch any missing datasets from zero-login public mirrors unless disabled
+    if not args.no_auto_download:
+        from scripts.download_kaggle_data import ensure_datasets, has_dataset
+        if any(not has_dataset(args.data_dir, d) for d in datasets):
+            _log(f"Auto-downloading missing datasets into {args.data_dir} (zero login required)...", log_file)
+            ensure_datasets(args.data_dir, datasets, check_only=False)
 
     status = json.loads(status_file.read_text()) if status_file.exists() else {}
     status.setdefault("runs", {})

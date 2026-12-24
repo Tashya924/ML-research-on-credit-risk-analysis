@@ -1,5 +1,7 @@
 """Apple Silicon (M5 Pro 64 GB) hardware tuning, memory cleanup, and atomic checkpoint I/O."""
 
+from __future__ import annotations
+
 import gc
 import json
 import os

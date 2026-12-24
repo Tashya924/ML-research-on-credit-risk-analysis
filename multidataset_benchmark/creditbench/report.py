@@ -1,6 +1,8 @@
 """Self-contained, CSV-driven publication PDF report generator (one complete PDF per dataset)
 plus cross-dataset comparative summary compiler."""
 
+from __future__ import annotations
+
 import datetime
 import json
 from pathlib import Path

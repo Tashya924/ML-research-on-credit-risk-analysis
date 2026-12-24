@@ -1,5 +1,7 @@
 """Dataset specifications and M5 Pro 64 GB run-mode configurations."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from typing import Tuple
 
